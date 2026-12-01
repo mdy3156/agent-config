@@ -147,11 +147,8 @@ def install(home, dry_run=False):
     instructions = (ROOT / "AGENTS.md").read_bytes()
     if {'notify', 'plugins', 'marketplaces'} & tomllib.loads(config).keys():
         raise ValueError("config.toml must omit notify/plugins/marketplaces; the installer generates them.")
-    command = [sys.executable, str(home / "notify.py"), "--codex-home", str(home)]
-    config = "notify = " + json.dumps(command, ensure_ascii=False) + "\n\n" + config
-    tomllib.loads(config)
     if dry_run:
-        print(f"Would replace {home / 'config.toml'} and {home / 'AGENTS.md'} and link notify.py")
+        print(f"Would replace {home / 'config.toml'} and {home / 'AGENTS.md'} and preserve host-specific TOML keys")
         for name in custom:
             print(f"Would link local skill: {name}")
         for name, source in specs.items():
@@ -169,9 +166,15 @@ def install(home, dry_run=False):
     with tempfile.TemporaryDirectory(prefix="codex-config-install-") as directory:
         staged = fetch_skills(specs, Path(directory))
         link = sys.platform != 'win32'
+        # Keep settings maintained by Orca and by the server administrator.
+        existing = home / "config.toml"
+        if existing.exists():
+            config = subprocess.run(
+                ["uv", "run", "--no-project", "--with", "tomlkit==0.14.0", "python",
+                 str(ROOT / "merge_host.py"), str(existing)],
+                input=config, text=True, capture_output=True, check=True).stdout
         targets = [(home / "config.toml", config.encode(), False),
-                   (home / "AGENTS.md", instructions, False),
-                   (home / "notify.py", ROOT / "notify.py" if link else (ROOT / "notify.py").read_bytes(), link)]
+                   (home / "AGENTS.md", instructions, False)]
         targets += [(home / "skills" / name, source, link) for name, source in custom.items()]
         targets += [(home / "skills" / name, source, False) for name, source in staged.items()]
         apply_install(home, targets)
