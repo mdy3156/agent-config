@@ -67,7 +67,7 @@ def main() -> int:
     parser.add_argument(
         "--recipe",
         choices=sorted(RECIPES),
-        help="Override the file's % !LW recipe=... selector",
+        help="Override the file's %% !LW recipe=... selector",
     )
     parser.add_argument(
         "--dry-run",
