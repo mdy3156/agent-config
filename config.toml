@@ -3,7 +3,7 @@
 reasoning_effort_override = true
 
 [mcp_servers.codegraph]
-command = "codegraph"
+command = "/home/mdy/.local/bin/codegraph"
 args = ["serve", "--mcp"]
 
 [mcp_servers.codegraph.tools.codegraph_explore]
@@ -11,3 +11,7 @@ approval_mode = "approve"
 
 [mcp_servers.codegraph.tools.codegraph_files]
 approval_mode = "approve"
+
+[mcp_servers.colab-mcp]
+command = "/home/mdy/.local/bin/colab-mcp"
+enabled = false
