@@ -35,7 +35,7 @@ git pull --ff-only
 | ファイル | 用途 |
 | --- | --- |
 | [config.toml](config.toml) | 共通設定 |
-| [AGENTS.md](AGENTS.md) | Skillsの利用ルール |
+| [AGENTS.md](AGENTS.md) | Codexの共通指示（現在は空） |
 | [skills/requirements.json](skills/requirements.json) | 公開Skillsの名前と取得元 |
 | [skills/custom/](skills/custom/) | 自作Skills |
 | [plugins.json](plugins.json) | 共通プラグインとアプリ付属の設定 |

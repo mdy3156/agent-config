@@ -86,6 +86,11 @@ def fetch_skills(specs, temporary):
                 raise ValueError(f"skills CLI did not install {name}")
             list(files(path))  # Validate staged files before changing the destination.
             staged[name] = path
+    explicit_only = ("imozuru", "tsuzuri", "continue-work", "curate-knowledge", "explore-methods", "record-knowledge")
+    selected = [str(staged[name]) for name in explicit_only if name in staged]
+    if selected:
+        subprocess.run(["uv", "run", "--no-project", "--with", "pyyaml==6.0.3", "python",
+                        str(ROOT / "skill_policy.py"), *selected], check=True)
     return staged
 
 
