@@ -2,7 +2,7 @@
 
 `plugins.json` で共通プラグインとアプリ付属の設定を管理します。
 
-- `plugins`：全環境で導入する14個。Git・リモート配信から公式CLIで取得します。
+- `plugins`：全環境で導入する12個。Git・リモート配信から公式CLIで取得します。
 - `app_plugins`：アプリ付属11件の有効状態。OS・アプリのバージョンごとに、提供されるものへ適用します。
 - `marketplaces`：取得元の種類。アプリ付属の絶対パスは各環境で検出し、Gitには記録しません。
 
@@ -10,7 +10,7 @@
 
 共通プラグインは次の順で更新します。
 
-1. Gitマーケットプレイスを登録し、`codex plugin marketplace upgrade <名前>` でカタログを更新します。現在の2個は `main` を追います。
+1. Gitマーケットプレイスを登録し、`codex plugin marketplace upgrade <名前>` でカタログを更新します。ponytail は `main` を追います。
 2. 共通プラグイン全件へ `codex plugin add <ID>` を実行します。同じバージョン番号でも取得し直します。
 3. 記録した有効状態を適用し、共通プラグイン全件の導入状態を確認します。不足・有効状態の不一致・取得失敗があればエラーにします。
 
@@ -39,28 +39,24 @@ Windowsでは `python3` を `python` に置き換えてください。両コマ�
 
 `check-plugins` は共通プラグイン全件のID・有効状態と、その環境で適用対象となるアプリ付属設定を確認します。最新版を取得するには `update.sh` を実行してください。
 
-一覧外のプラグインはアンインストールしません。設定全体の置き換えにより、一覧外の個別設定は引き継がれません。途中で更新に失敗した場合、導入済みのプラグインは巻き戻さずエラー終了します。ログイン・外部サービスへの認証・必要な承認は各環境で行ってください。
+管理記録にある共通プラグインを一覧から外すと、次回の更新時にCLIで削除します。手動で追加したプラグインは保持します。途中で更新に失敗した場合、導入済みのプラグインは巻き戻さずエラー終了します。ログイン・外部サービスへの認証・必要な承認は各環境で行ってください。
 
 ## 共通プラグイン
 
 | プラグインID | 配布方法 |
 | --- | --- |
-| `app-69ef18c674308191a2f952431f91ea61@openai-curated-remote` | リモート配信 |
-| `codex-security@openai-curated-remote` | リモート配信 |
 | `figma@openai-curated-remote` | リモート配信 |
 | `github@openai-curated-remote` | リモート配信 |
 | `google-calendar@openai-curated-remote` | リモート配信 |
 | `google-drive@openai-curated-remote` | リモート配信 |
+| `obsidian@openai-curated-remote` | リモート配信 |
 | `openai-templates@openai-curated-remote` | リモート配信 |
 | `pages@openai-curated-remote` | リモート配信 |
 | `plugin-creator@openai-curated-remote` | リモート配信 |
 | `plugin-management@openai-curated-remote` | リモート配信 |
 | `ponytail@ponytail` | Git |
 | `sites@openai-curated-remote` | リモート配信 |
-| `superpowers@superpowers-dev` | Git |
 | `work-pets@openai-curated-remote` | リモート配信 |
-
-`app-69ef18c674308191a2f952431f91ea61` はCLIが返したIDを保存しています。
 
 ## アプリ付属の設定一覧
 

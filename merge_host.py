@@ -12,5 +12,7 @@ def overlay(original, shared):
 
 document = tomlkit.parse(Path(sys.argv[1]).read_text())
 document.pop("notify", None)
+for selector in sys.argv[2:]:
+    document.get("plugins", {}).pop(selector, None)
 overlay(document, tomlkit.parse(sys.stdin.read()))
 print(tomlkit.dumps(document), end="")

@@ -17,7 +17,7 @@ cd codex-config
 
 Windowsアプリ向けにはWindows側のPowerShellで同じリポジトリから `python manage.py install` を実行します。更新は `python manage.py update` です。WSLはLinux側の `~/.codex`、Windowsアプリは `%USERPROFILE%\.codex` を使うため、それぞれの環境で実行してください。
 
-共通プラグイン14個はCLIで自動導入します。アプリ付属11件の有効状態は `plugins.json` の `app_plugins` で別に管理し、その環境で提供されるものに適用します。付属設定を反映する環境では、先にアプリを一度起動してください。本体と実行環境の導入・更新はアプリが管理します。
+共通プラグイン12個はCLIで自動導入します。アプリ付属11件の有効状態は `plugins.json` の `app_plugins` で別に管理し、その環境で提供されるものに適用します。付属設定を反映する環境では、先にアプリを一度起動してください。本体と実行環境の導入・更新はアプリが管理します。
 
 ## 更新
 
@@ -35,7 +35,7 @@ git pull --ff-only
 | ファイル | 用途 |
 | --- | --- |
 | [config.toml](config.toml) | 共通設定 |
-| [AGENTS.md](AGENTS.md) | 資料作成に使うSkillsの選択 |
+| [AGENTS.md](AGENTS.md) | Skillsの利用ルール |
 | [skills/requirements.json](skills/requirements.json) | 公開Skillsの名前と取得元 |
 | [skills/custom/](skills/custom/) | 自作Skills |
 | [plugins.json](plugins.json) | 共通プラグインとアプリ付属の設定 |
@@ -56,7 +56,8 @@ python3 manage.py check-plugins     # 共通プラグインの導入状態と、
 
 - `config.toml` と `AGENTS.md` は置き換えます。変更前のファイルと同名Skillsは `$CODEX_HOME/backups/codex-config/<日時>/` に退避します。
 - 公開Skillsはコピーします。自作Skillsと `notify.py` はmacOS・Linux・WSLではリンク、Windowsではコピーします。リンクを使う環境でリポジトリを移動したら再実行してください。
-- 認証情報、会話履歴、一覧外のSkillsは変更しません。一覧外のプラグインも削除しませんが、設定ファイル内の個別設定は引き継ぎません。
+- 導入した項目は環境ごとに `$CODEX_HOME/codex-config-managed.json` に記録します。次回の導入・更新で一覧から外れたスキルはバックアップに退避し、共通プラグインはCLIで削除します。アプリ付属プラグインは管理していた有効化設定だけを外します。
+- 記録のない環境では初回に管理を開始します。手動で追加した項目や、以前の導入元が分からない項目はそのまま残ります。
 - プラグインの更新途中で失敗した場合、導入済みの分は自動で巻き戻しません。原因を解消して再実行してください。
 
 復元する場合はCodexを終了し、復元先にある同名のファイル・ディレクトリ・リンクを外してから、バックアップを元の場所へ戻してください。

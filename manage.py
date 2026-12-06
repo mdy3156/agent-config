@@ -89,6 +89,24 @@ def fetch_skills(specs, temporary):
     return staged
 
 
+def managed_inventory(path):
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    inventory = {}
+    for group in ("skills", "plugins", "app_plugins"):
+        names = data.get(group, [])
+        pattern = r"[a-z0-9][a-z0-9_-]*"
+        if group != "skills":
+            pattern += "@" + pattern
+        if not isinstance(names, list) or not all(isinstance(n, str) and re.fullmatch(pattern, n) for n in names):
+            raise ValueError(f"Invalid {group} in {path}")
+        inventory[group] = set(names)
+    return inventory
+
+
+def inventory_bytes(inventory):
+    return (json.dumps({k: sorted(v) for k, v in inventory.items()}, indent=2) + "\n").encode()
+
+
 def apply_install(home, targets):
     backup = home / "backups/codex-config" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     changed = []
@@ -106,7 +124,9 @@ def apply_install(home, targets):
                             continue
                     except ValueError:
                         pass  # An existing directory with symlinks must be backed up and replaced.
-            print(f"Install {target}")
+            if source is None and not (target.exists() or target.is_symlink()):
+                continue
+            print(f"{'Retire' if source is None else 'Install'} {target}")
             saved = None
             if target.exists() or target.is_symlink():
                 saved = backup / target.relative_to(home)
@@ -114,6 +134,8 @@ def apply_install(home, targets):
                 target.rename(saved)
                 print(f"  backup: {saved}")
             changed.append((target, saved))
+            if source is None:
+                continue
             target.parent.mkdir(parents=True, exist_ok=True)
             if link:
                 target.symlink_to(source, target_is_directory=source.is_dir())
@@ -147,7 +169,15 @@ def install(home, dry_run=False):
     instructions = (ROOT / "AGENTS.md").read_bytes()
     if {'notify', 'plugins', 'marketplaces'} & tomllib.loads(config).keys():
         raise ValueError("config.toml must omit notify/plugins/marketplaces; the installer generates them.")
+    state = home / "codex-config-managed.json"
+    previous = managed_inventory(state)
+    current = {"skills": set(specs) | set(custom), "plugins": set(plugins["plugins"]),
+               "app_plugins": set(plugins.get("app_plugins", {}))}
+    retired = {k: sorted(previous[k] - current[k]) for k in current}
     if dry_run:
+        for group, names in retired.items():
+            for name in names:
+                print(f"Would retire managed {group}: {name}")
         print(f"Would replace {home / 'config.toml'} and {home / 'AGENTS.md'} and preserve host-specific TOML keys")
         for name in custom:
             print(f"Would link local skill: {name}")
@@ -160,23 +190,33 @@ def install(home, dry_run=False):
         print("Existing conflicting files would be backed up. No network access or writes performed.")
         return
     plugins, runtime = plugin_setup.resolve(home, plugins)
+    current["app_plugins"] &= previous["app_plugins"] | set(plugins.get("app_plugins", {}))
     config += '\n' + plugin_setup.config_sections(plugins, runtime)
     tomllib.loads(config)
     # Finish skill downloads and validation before touching the user's configuration.
     with tempfile.TemporaryDirectory(prefix="codex-config-install-") as directory:
         staged = fetch_skills(specs, Path(directory))
         link = sys.platform != 'win32'
+        if retired["plugins"]:
+            installed = {item["pluginId"] for item in plugin_setup.cli(home, "list")["installed"]
+                         if item.get("installed", True)}
+            for selector in retired["plugins"]:
+                if selector in installed:
+                    plugin_setup.cli(home, "remove", selector)
         # Keep settings maintained by Orca and by the server administrator.
         existing = home / "config.toml"
         if existing.exists():
             config = subprocess.run(
                 ["uv", "run", "--no-project", "--with", "tomlkit==0.14.0", "python",
-                 str(ROOT / "merge_host.py"), str(existing)],
+                 str(ROOT / "merge_host.py"), str(existing), *retired["plugins"], *retired["app_plugins"]],
                 input=config, text=True, capture_output=True, check=True).stdout
         targets = [(home / "config.toml", config.encode(), False),
                    (home / "AGENTS.md", instructions, False)]
         targets += [(home / "skills" / name, source, link) for name, source in custom.items()]
         targets += [(home / "skills" / name, source, False) for name, source in staged.items()]
+        targets += [(home / "skills" / name, None, False) for name in retired["skills"]]
+        # Keep ownership of plugin additions even if their installation stops halfway.
+        targets.append((state, inventory_bytes(current), False))
         apply_install(home, targets)
     plugin_setup.install(home, plugins)
 
