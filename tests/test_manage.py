@@ -19,11 +19,11 @@ class ManageTests(unittest.TestCase):
         self.repo = base / 'config'
         self.repo.mkdir()
         shutil.copy2(ROOT / 'manage.py', self.repo)
+        shutil.copy2(ROOT / 'merge_host.py', self.repo)
         shutil.copy2(ROOT / 'plugin_setup.py', self.repo)
         (self.repo / 'plugins.json').write_text(json.dumps({'codex_version': 'test', 'marketplaces': {}, 'plugins': {}}))
         (self.repo / 'config.toml').write_text('model = "shared"\n')
         (self.repo / 'AGENTS.md').write_text('Shared writing preferences.\n')
-        (self.repo / 'notify.py').write_text('# notification script\n')
         custom = self.repo / 'skills/custom/mine'
         custom.mkdir(parents=True)
         (custom / 'SKILL.md').write_text('custom\n')
@@ -70,7 +70,7 @@ shutil.copytree(source, pathlib.Path.cwd() / '.agents/skills/demo', symlinks=Tru
         self.assertEqual((self.home / 'AGENTS.md').read_text(), 'Shared writing preferences.\n')
         config = tomllib.loads((self.home / 'config.toml').read_text())
         self.assertEqual(config['model'], 'shared')
-        self.assertEqual(config['notify'][0], sys.executable)
+        self.assertNotIn('notify', config)
         self.assertEqual((self.home / 'auth.json').read_text(), 'untouched')
         self.assertTrue((self.home / 'skills/unrelated').exists())
         backups = list(self.home.glob('backups/codex-config/*'))
@@ -98,6 +98,20 @@ shutil.copytree(source, pathlib.Path.cwd() / '.agents/skills/demo', symlinks=Tru
         self.assertEqual((self.home / 'skills/demo/SKILL.md').read_text(), 'new upstream content\n')
         self.assertEqual((self.home / 'AGENTS.md').read_text(), 'Updated writing preferences.\n')
         self.assertEqual(self.requirements.read_bytes(), before)
+
+    def test_update_retires_only_previously_managed_skills(self):
+        self.assertEqual(self.run_manage('install').returncode, 0)
+        manual = self.home / 'skills/manual'
+        manual.mkdir()
+        self.requirements.write_text('{}')
+        dry = self.run_manage('update', '--dry-run')
+        self.assertIn('Would retire managed skills: demo', dry.stdout)
+        self.assertTrue((self.home / 'skills/demo').exists())
+        result = self.run_manage('update')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.home / 'skills/demo').exists())
+        self.assertTrue(manual.is_dir())
+        self.assertTrue(list(self.home.glob('backups/codex-config/*/skills/demo/SKILL.md')))
 
     def test_failed_fetch_leaves_existing_config_untouched(self):
         self.home.mkdir()
@@ -133,6 +147,9 @@ if args == ['marketplace', 'list']:
 elif args == ['add', 'tool@remote']:
     state.write_text(json.dumps([{{'pluginId': 'tool@remote', 'enabled': True}}]))
     result = {{'pluginId': 'tool@remote'}}
+elif args == ['remove', 'tool@remote']:
+    state.write_text(json.dumps([p for p in json.loads(state.read_text()) if p['pluginId'] != 'tool@remote']))
+    result = {{}}
 elif args == ['list']:
     result = {{'installed': json.loads(state.read_text()), 'available': []}}
 else:
@@ -156,6 +173,15 @@ print(json.dumps(result))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('tool@remote: missing', result.stderr)
         self.assertEqual(json.loads((self.repo / 'plugins.json').read_text()), manifest)
+        manual = {'pluginId': 'manual@remote', 'enabled': True}
+        state.write_text(json.dumps([manual, {'pluginId': 'tool@remote', 'enabled': True}]))
+        manifest['plugins'].clear()
+        (self.repo / 'plugins.json').write_text(json.dumps(manifest))
+        result = self.run_manage('update')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(state.read_text()), [manual])
+        config = tomllib.loads((self.home / 'config.toml').read_text())
+        self.assertNotIn('tool@remote', config.get('plugins', {}))
 
     def test_apply_failure_restores_config_instructions_and_notify(self):
         self.home.mkdir()

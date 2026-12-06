@@ -13,20 +13,9 @@
       "type": "git",
       "source": "https://github.com/DietrichGebert/ponytail.git",
       "ref": "main"
-    },
-    "superpowers-dev": {
-      "type": "git",
-      "source": "https://github.com/obra/superpowers.git",
-      "ref": "main"
     }
   },
   "plugins": {
-    "app-69ef18c674308191a2f952431f91ea61@openai-curated-remote": {
-      "enabled": true
-    },
-    "codex-security@openai-curated-remote": {
-      "enabled": true
-    },
     "figma@openai-curated-remote": {
       "enabled": true
     },
@@ -37,6 +26,9 @@
       "enabled": true
     },
     "google-drive@openai-curated-remote": {
+      "enabled": true
+    },
+    "obsidian@openai-curated-remote": {
       "enabled": true
     },
     "openai-templates@openai-curated-remote": {
@@ -55,9 +47,6 @@
       "enabled": true
     },
     "sites@openai-curated-remote": {
-      "enabled": true
-    },
-    "superpowers@superpowers-dev": {
       "enabled": true
     },
     "work-pets@openai-curated-remote": {
