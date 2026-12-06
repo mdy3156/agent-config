@@ -1,13 +1,3 @@
 # Shared settings. install.sh generates plugin and marketplace settings.
 [features]
 reasoning_effort_override = true
-
-[mcp_servers.codegraph]
-command = "codegraph"
-args = ["serve", "--mcp"]
-
-[mcp_servers.codegraph.tools.codegraph_explore]
-approval_mode = "approve"
-
-[mcp_servers.codegraph.tools.codegraph_files]
-approval_mode = "approve"

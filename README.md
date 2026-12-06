@@ -40,7 +40,7 @@ git pull --ff-only
 | [skills/custom/](skills/custom/) | 自作Skills |
 | [plugins.json](plugins.json) | 共通プラグインとアプリ付属の設定 |
 
-一覧と取得元は [Skills](docs/skills.md)・[プラグイン](docs/plugins.md) を参照してください。各Skillが使うCLIや `codegraph` は別途導入してください。
+一覧と取得元は [Skills](docs/skills.md)・[プラグイン](docs/plugins.md) を参照してください。各Skillが使うCLIは別途導入してください。
 
 公開Skillsを追加するには `skills/requirements.json` に名前と取得元を追記し、`./install.sh` を実行します。プラグインの一覧を保存・確認する場合は次のコマンドを使います。
 
