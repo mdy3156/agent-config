@@ -11,8 +11,3 @@ approval_mode = "approve"
 
 [mcp_servers.codegraph.tools.codegraph_files]
 approval_mode = "approve"
-
-[mcp_servers.colab-mcp]
-command = "/home/mdy/.local/bin/colab-mcp"
-enabled = true
-env = { BROWSER = "/home/mdy/.local/bin/colab-mcp-browser %s" }
