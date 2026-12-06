@@ -24,7 +24,6 @@ class ManageTests(unittest.TestCase):
         (self.repo / 'plugins.json').write_text(json.dumps({'codex_version': 'test', 'marketplaces': {}, 'plugins': {}}))
         (self.repo / 'config.toml').write_text('model = "shared"\n')
         (self.repo / 'AGENTS.md').write_text('Shared writing preferences.\n')
-        (self.repo / 'notify.py').write_text('# notification script\n')
         custom = self.repo / 'skills/custom/mine'
         custom.mkdir(parents=True)
         (custom / 'SKILL.md').write_text('custom\n')
@@ -71,7 +70,7 @@ shutil.copytree(source, pathlib.Path.cwd() / '.agents/skills/demo', symlinks=Tru
         self.assertEqual((self.home / 'AGENTS.md').read_text(), 'Shared writing preferences.\n')
         config = tomllib.loads((self.home / 'config.toml').read_text())
         self.assertEqual(config['model'], 'shared')
-        self.assertEqual(config['notify'][0], sys.executable)
+        self.assertNotIn('notify', config)
         self.assertEqual((self.home / 'auth.json').read_text(), 'untouched')
         self.assertTrue((self.home / 'skills/unrelated').exists())
         backups = list(self.home.glob('backups/codex-config/*'))

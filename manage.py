@@ -168,7 +168,7 @@ def install(home, dry_run=False):
     config = (ROOT / "config.toml").read_text(encoding='utf-8')
     instructions = (ROOT / "AGENTS.md").read_bytes()
     if {'notify', 'plugins', 'marketplaces'} & tomllib.loads(config).keys():
-        raise ValueError("config.toml must omit notify/plugins/marketplaces; the installer generates them.")
+        raise ValueError("config.toml must omit notify, plugins and marketplaces.")
     state = home / "codex-config-managed.json"
     previous = managed_inventory(state)
     current = {"skills": set(specs) | set(custom), "plugins": set(plugins["plugins"]),
@@ -212,6 +212,11 @@ def install(home, dry_run=False):
                 input=config, text=True, capture_output=True, check=True).stdout
         targets = [(home / "config.toml", config.encode(), False),
                    (home / "AGENTS.md", instructions, False)]
+        legacy = home / "notify.py"
+        if legacy.is_symlink() and legacy.resolve() == ROOT / "notify.py":
+            targets.append((legacy, None, False))
+        elif legacy.is_file() and hashlib.sha256(legacy.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == "a877a7b4ec09496ffe547025ca4a3adacd81f617e89ebf4d2b91aa2641c08450":
+            targets.append((legacy, None, False))
         targets += [(home / "skills" / name, source, link) for name, source in custom.items()]
         targets += [(home / "skills" / name, source, False) for name, source in staged.items()]
         targets += [(home / "skills" / name, None, False) for name in retired["skills"]]

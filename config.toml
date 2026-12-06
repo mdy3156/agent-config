@@ -1,4 +1,4 @@
-# Shared settings. install.sh generates notify, plugin and marketplace settings.
+# Shared settings. install.sh generates plugin and marketplace settings.
 [features]
 reasoning_effort_override = true
 
