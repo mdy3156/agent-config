@@ -19,7 +19,7 @@ Obsidian 関連のスキルは共通プラグイン `obsidian` から導入し�
 
 以前の独自改変版7個は廃止しました。PDF抽出手順、Notebookの出力先処理、科学図版の追加スクリプト、日本語文章規範の分割などのローカル変更は引き継ぎません。スキル本文は公開元のものを使います。
 
-`imozuru`、`tsuzuri` と project-workflows の4件は、スキル名を明示したときだけ使います。導入・更新時に各スキルの `agents/openai.yaml` で `policy.allow_implicit_invocation` を `false` に設定します。
+`imozuru`、`tsuzuri` と project-workflows の4件は、スキル名を明示したときだけ使います。agy と Claude Code ではスキルのフロントマターに `disable-model-invocation: true` を設定します。Codex では導入・更新時に各スキルの `agents/openai.yaml` で `policy.allow_implicit_invocation` を `false` に設定します。
 
 取得するファイルの範囲はskills CLIに従います。各Skillのライセンスは公開元を参照してください。
 

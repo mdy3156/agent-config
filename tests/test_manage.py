@@ -48,7 +48,7 @@ shutil.copytree(source, pathlib.Path.cwd() / '.agents/skills/demo', symlinks=Tru
         (self.remote / 'demo/SKILL.md').write_text('original v2\n')
 
     def run_manage(self, command, *args):
-        options = ['--codex-home', str(self.home)] if command in ('install', 'update') else []
+        options = ['--home', str(self.home)] if command in ('install', 'update') else []
         return subprocess.run([sys.executable, str(self.repo / 'manage.py'), command, *options, *args],
                               capture_output=True, text=True, env={**os.environ, 'PATH': str(self.bin) + os.pathsep + os.environ['PATH']})
 
@@ -80,6 +80,22 @@ shutil.copytree(source, pathlib.Path.cwd() / '.agents/skills/demo', symlinks=Tru
         self.assertEqual(self.run_manage('install').returncode, 0)
         self.assertEqual(list(self.home.glob('backups/codex-config/*')), backups)
         self.assertFalse((self.repo / 'skills/upstream').exists())
+
+    def test_skills_only_targets_preserve_agent_configuration(self):
+        for agent in ("agy", "claudecode"):
+            with self.subTest(agent=agent):
+                self.home = Path(self.temp.name) / agent
+                self.home.mkdir()
+                settings = self.home / "settings.json"
+                settings.write_text('{"existing": true}')
+                result = self.run_manage("update", agent)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertTrue((self.home / "skills/demo/SKILL.md").is_file())
+                self.assertEqual(settings.read_text(), '{"existing": true}')
+                self.assertFalse((self.home / "config.toml").exists())
+                self.assertFalse((self.home / "AGENTS.md").exists())
+                self.assertEqual(json.loads((self.home / "agent-config-managed.json").read_text()),
+                                 {"skills": ["demo", "mine"]})
 
     def test_dry_run_is_offline_and_writes_nothing(self):
         shutil.rmtree(self.remote)

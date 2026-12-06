@@ -66,7 +66,7 @@ def requirements():
     return data
 
 
-def fetch_skills(specs, temporary):
+def fetch_skills(specs, temporary, agent="codex"):
     groups = {}
     for name, source in specs.items():
         groups.setdefault(source, []).append(name)
@@ -90,7 +90,7 @@ def fetch_skills(specs, temporary):
     selected = [str(staged[name]) for name in explicit_only if name in staged]
     if selected:
         subprocess.run(["uv", "run", "--no-project", "--with", "pyyaml==6.0.3", "python",
-                        str(ROOT / "skill_policy.py"), *selected], check=True)
+                        str(ROOT / "skill_policy.py"), agent, *selected], check=True)
     return staged
 
 
@@ -112,8 +112,8 @@ def inventory_bytes(inventory):
     return (json.dumps({k: sorted(v) for k, v in inventory.items()}, indent=2) + "\n").encode()
 
 
-def apply_install(home, targets):
-    backup = home / "backups/codex-config" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+def apply_install(home, targets, backup_name="codex-config"):
+    backup = home / "backups" / backup_name / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     changed = []
     try:
         for target, source, link in targets:
@@ -159,17 +159,40 @@ def apply_install(home, targets):
         raise
 
 
-def install(home, dry_run=False):
+def skill_targets(home, custom, staged, retired):
+    link = sys.platform != "win32"
+    targets = [(home / "skills" / name, source, link) for name, source in custom.items()]
+    targets.extend((home / "skills" / name, source, False) for name, source in staged.items())
+    targets.extend((home / "skills" / name, None, False) for name in retired)
+    return targets
+
+
+def install(home, dry_run=False, agent="codex"):
     home = home.expanduser().absolute()
     if home.resolve() == ROOT:
         raise ValueError("The repository cannot also be CODEX_HOME; clone it separately.")
     if (home / "skills").resolve().is_relative_to(ROOT):
         raise ValueError("The skills destination points inside the repository; use a separate directory.")
     specs = requirements()
-    plugins = plugin_setup.validate(json.loads(PLUGINS.read_text(encoding='utf-8')))
     custom = {p.parent.name: p.parent for p in sorted((ROOT / "skills/custom").glob("*/SKILL.md"))}
     if custom.keys() & specs.keys():
         raise ValueError(f"Duplicate skill names: {sorted(custom.keys() & specs.keys())}")
+    if agent != "codex":
+        state = home / "agent-config-managed.json"
+        names = set(specs) | set(custom)
+        retired = sorted(managed_inventory(state)["skills"] - names)
+        if dry_run:
+            print(f"Would install/update {agent} skills in {home / 'skills'}: {', '.join(sorted(names))}")
+            for name in retired:
+                print(f"Would retire managed skill: {name}")
+            return
+        with tempfile.TemporaryDirectory() as directory:
+            staged = fetch_skills(specs, Path(directory), agent)
+            targets = skill_targets(home, custom, staged, retired)
+            targets.append((state, inventory_bytes({"skills": names}), False))
+            apply_install(home, targets, backup_name="agent-config")
+        return
+    plugins = plugin_setup.validate(json.loads(PLUGINS.read_text(encoding="utf-8")))
     config = (ROOT / "config.toml").read_text(encoding='utf-8')
     instructions = (ROOT / "AGENTS.md").read_bytes()
     if {'notify', 'plugins', 'marketplaces'} & tomllib.loads(config).keys():
@@ -201,7 +224,6 @@ def install(home, dry_run=False):
     # Finish skill downloads and validation before touching the user's configuration.
     with tempfile.TemporaryDirectory(prefix="codex-config-install-") as directory:
         staged = fetch_skills(specs, Path(directory))
-        link = sys.platform != 'win32'
         if retired["plugins"]:
             installed = {item["pluginId"] for item in plugin_setup.cli(home, "list")["installed"]
                          if item.get("installed", True)}
@@ -222,9 +244,7 @@ def install(home, dry_run=False):
             targets.append((legacy, None, False))
         elif legacy.is_file() and hashlib.sha256(legacy.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == "a877a7b4ec09496ffe547025ca4a3adacd81f617e89ebf4d2b91aa2641c08450":
             targets.append((legacy, None, False))
-        targets += [(home / "skills" / name, source, link) for name, source in custom.items()]
-        targets += [(home / "skills" / name, source, False) for name, source in staged.items()]
-        targets += [(home / "skills" / name, None, False) for name in retired["skills"]]
+        targets.extend(skill_targets(home, custom, staged, retired["skills"]))
         # Keep ownership of plugin additions even if their installation stops halfway.
         targets.append((state, inventory_bytes(current), False))
         apply_install(home, targets)
@@ -236,7 +256,9 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     for command in ('install', 'update'):
         installer = commands.add_parser(command, help='Fetch latest skills/plugins and apply config; back up existing files')
-        installer.add_argument('--codex-home', type=Path, default=Path(os.environ.get('CODEX_HOME', '~/.codex')))
+        installer.add_argument('agent', nargs='?', choices=('codex', 'agy', 'claudecode'), default='codex')
+        installer.add_argument('--home', type=Path, help='Override the selected agent configuration directory')
+        installer.add_argument('--codex-home', type=Path, help='Legacy Codex-only directory override')
         installer.add_argument('--dry-run', action='store_true')
     exporter = commands.add_parser('snapshot-plugins', help='Record currently installed plugins without copying credentials or caches')
     exporter.add_argument('--codex-home', type=Path, default=Path(os.environ.get('CODEX_HOME', '~/.codex')))
@@ -245,7 +267,11 @@ def main():
     args = parser.parse_args()
     try:
         if args.command in ("install", "update"):
-            install(args.codex_home, args.dry_run)
+            if args.codex_home and (args.agent != "codex" or args.home):
+                parser.error("--codex-home requires the codex target and cannot be combined with --home")
+            defaults = {"codex": os.environ.get("CODEX_HOME", "~/.codex"), "agy": "~/.gemini/config",
+                        "claudecode": os.environ.get("CLAUDE_CONFIG_DIR", "~/.claude")}
+            install(args.home or args.codex_home or Path(defaults[args.agent]), args.dry_run, args.agent)
         elif args.command == 'snapshot-plugins':
             previous = plugin_setup.validate(json.loads(PLUGINS.read_text(encoding='utf-8')))
             data = plugin_setup.snapshot(args.codex_home.expanduser().absolute(), previous)

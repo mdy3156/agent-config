@@ -1,14 +1,24 @@
-# codex-config
+# agent-config
 
-Codexの共通設定、Skills、プラグインを管理する個人用リポジトリです。
+Codex、Antigravity CLI（agy）、Claude Code で使うスキルと、Codex の設定・プラグインを管理します。
 
-## 導入
+## エージェントを選んで導入・更新する
+
+```sh
+./update agy         # ~/.gemini/config/skills
+./update codex       # ~/.codex/skills と Codex の設定・プラグイン
+./update claudecode  # ~/.claude/skills
+```
+
+各コマンドは選んだ環境だけを更新します。`--dry-run` で予定を確認でき、`--home` で配置先を指定できます。Windows では `python manage.py update agy` の形で実行します。スキルの導入には Git、uv、Python 3.11以降、Node.js と npm を使います。
+
+## Codex の導入
 
 各環境にGit、uv、Python 3.11以降、Node.js 22.20.0以降とnpm、`codex plugin` に対応したCodex CLIが必要です。Codexへのログインを先に済ませてください。
 
 ```sh
-git clone https://github.com/mdy3156/codex-config.git
-cd codex-config
+git clone https://github.com/mdy3156/agent-config.git
+cd agent-config
 ./install.sh --dry-run
 ./install.sh
 ```
