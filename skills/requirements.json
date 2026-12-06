@@ -1,4 +1,5 @@
 {
+  "colab-operator": "https://github.com/googlecolab/google-colab-cli.git",
   "continue-work": "https://github.com/mdy3156/project-workflows.git",
   "curate-knowledge": "https://github.com/mdy3156/project-workflows.git",
   "explore-methods": "https://github.com/mdy3156/project-workflows.git",

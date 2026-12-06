@@ -9,6 +9,7 @@
 | playwright, jupyter-notebook | [openai/skills](https://github.com/openai/skills/tree/main/skills/.curated) |
 | imozuru | [MaryCache/imozuru](https://github.com/MaryCache/imozuru) |
 | tsuzuri | [MaryCache/tsuzuri](https://github.com/MaryCache/tsuzuri) |
+| colab-operator | [googlecolab/google-colab-cli](https://github.com/googlecolab/google-colab-cli/tree/main/skills/colab-operator) |
 | kaggle-cli | [Kaggle/kaggle-cli](https://github.com/Kaggle/kaggle-cli/tree/main/skills) |
 | natural-japanese | [coji/natural-japanese](https://github.com/coji/natural-japanese) |
 | yomiyasu | [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu) |
