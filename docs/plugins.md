@@ -24,20 +24,20 @@
 
 アプリ付属の本体と実行環境はアプリが管理します。共通プラグインのようにCLIから再インストールする対象にはしません。スクリプトの結果は「共通プラグインの導入確認」と「アプリ付属の設定確認」を分けて表示します。設定の確認はツールの動作確認や外部サービスへの認証を保証するものではありません。
 
-WindowsアプリとWSLのCLIは、既定では別のCodexホームを使います。WindowsではPowerShellから `python manage.py install` / `python manage.py update`、macOS・WSLでは `./install.sh` / `./update.sh` を実行します。各環境にCodex CLIなどの前提ツールが必要です。[WindowsとWSLの公式説明](https://learn.chatgpt.com/docs/windows/windows-app#share-config-auth-and-sessions-with-wsl)も参照してください。
+WindowsアプリとWSLのCLIは、既定では別のCodexホームを使います。WindowsではPowerShellから `uv run --no-project --python ">=3.11" python manage.py update codex`、macOS・WSLでは `./update codex` を実行します。各環境にCodex CLIなどの前提ツールが必要です。[WindowsとWSLの公式説明](https://learn.chatgpt.com/docs/windows/windows-app#share-config-auth-and-sessions-with-wsl)も参照してください。
 
 ## 記録と確認
 
 ```sh
-python3 manage.py snapshot-plugins
-python3 manage.py check-plugins
+uv run --no-project --python ">=3.11" python manage.py snapshot-plugins
+uv run --no-project --python ">=3.11" python manage.py check-plugins
 ```
 
-Windowsでは `python3` を `python` に置き換えてください。両コマンドとも `--codex-home` に対応しています。
+両コマンドとも `--codex-home` に対応しています。
 
 `snapshot-plugins` は共通プラグインを現在の導入一覧で更新します。アプリ付属の有効状態も記録しますが、他の環境向けの設定は削除しません。実行後は `git diff -- plugins.json` を確認してください。
 
-`check-plugins` は共通プラグイン全件のID・有効状態と、その環境で適用対象となるアプリ付属設定を確認します。最新版を取得するには `update.sh` を実行してください。
+`check-plugins` は共通プラグイン全件のID・有効状態と、その環境で適用対象となるアプリ付属設定を確認します。最新版を取得するには `./update codex` を実行してください。
 
 管理記録にある共通プラグインを一覧から外すと、次回の更新時にCLIで削除します。手動で追加したプラグインは保持します。途中で更新に失敗した場合、導入済みのプラグインは巻き戻さずエラー終了します。ログイン・外部サービスへの認証・必要な承認は各環境で行ってください。
 

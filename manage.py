@@ -12,11 +12,10 @@ import subprocess
 import sys
 import tempfile
 
-import plugin_setup
-
 if sys.version_info < (3, 11):
-    sys.exit("Python 3.11+ is required. Try python3.14 manage.py, or set PYTHON for the shell scripts.")
+    sys.exit("Python 3.11+ is required. Run ./update with uv installed.")
 import tomllib
+import plugin_setup
 
 ROOT = Path(__file__).resolve().parent
 REQUIREMENTS = ROOT / "skills/requirements.json"
@@ -215,7 +214,7 @@ def install(home, dry_run=False, agent="codex"):
             print(f"Would install/update common plugin: {selector}")
         for selector in plugins.get('app_plugins', {}):
             print(f"Would apply app preference when offered by this environment's catalog: {selector}")
-        print("Existing conflicting files would be backed up. No network access or writes performed.")
+        print("Existing conflicting files would be backed up. No changes applied.")
         return
     plugins, runtime = plugin_setup.resolve(home, plugins)
     current["app_plugins"] &= previous["app_plugins"] | set(plugins.get("app_plugins", {}))
@@ -254,12 +253,11 @@ def install(home, dry_run=False, agent="codex"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ('install', 'update'):
-        installer = commands.add_parser(command, help='Fetch latest skills/plugins and apply config; back up existing files')
-        installer.add_argument('agent', nargs='?', choices=('codex', 'agy', 'claudecode'), default='codex')
-        installer.add_argument('--home', type=Path, help='Override the selected agent configuration directory')
-        installer.add_argument('--codex-home', type=Path, help='Legacy Codex-only directory override')
-        installer.add_argument('--dry-run', action='store_true')
+    installer = commands.add_parser('update', aliases=['install'], help='Install or update skills and configuration')
+    installer.add_argument('agent', nargs='?', choices=('codex', 'agy', 'claudecode'), default='codex')
+    installer.add_argument('--home', type=Path, help='Override the selected agent configuration directory')
+    installer.add_argument('--codex-home', type=Path, help='Legacy Codex-only directory override')
+    installer.add_argument('--dry-run', action='store_true')
     exporter = commands.add_parser('snapshot-plugins', help='Record currently installed plugins without copying credentials or caches')
     exporter.add_argument('--codex-home', type=Path, default=Path(os.environ.get('CODEX_HOME', '~/.codex')))
     checker = commands.add_parser('check-plugins', help='Compare this environment with the recorded plugins')

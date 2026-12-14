@@ -1,3 +1,17 @@
 #!/bin/sh
 set -eu
-exec "${PYTHON:-python3}" "$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/manage.py" update "$@"
+case "$0" in
+    */*) script="${0%/*}/manage.py" ;;
+    *)   script=./manage.py ;;
+esac
+if [ -n "${PYTHON:-}" ]; then
+    exec "$PYTHON" -B "$script" update "$@"
+fi
+if command -v uv >/dev/null 2>&1; then
+    exec uv run --no-project --python '>=3.11' python -B "$script" update "$@"
+fi
+if command -v python3 >/dev/null 2>&1; then
+    exec python3 -B "$script" update "$@"
+fi
+echo 'Install uv to run agent-config: https://docs.astral.sh/uv/getting-started/installation/' >&2
+exit 127
