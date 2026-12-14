@@ -1,5 +1,4 @@
 import copy
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -7,14 +6,12 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from src import plugin_setup
+
 
 class PluginTests(unittest.TestCase):
     def setUp(self):
-        path = Path(__file__).resolve().parents[1] / 'plugin_setup.py'
-        self.assertTrue(path.is_file(), 'Plugin installation support is required')
-        spec = importlib.util.spec_from_file_location('plugin_setup', path)
-        self.module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(self.module)
+        self.module = plugin_setup
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.home = Path(self.temp.name)

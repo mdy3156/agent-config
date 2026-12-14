@@ -16,7 +16,7 @@ Codex、Antigravity CLI（agy）、Claude Code で使うスキルと、Codex の
 
 - `--dry-run` で変更予定を確認できます。初回は実行環境の取得に通信が発生します。
 - `--home` で配置先を指定できます。リポジトリは配置先とは別のディレクトリに置いてください。
-- Windows の PowerShell では `uv run manage.py setup codex` のように実行します。WSL と Windows はそれぞれの環境で実行してください。
+- Windows の PowerShell では `uv run src/manage.py setup codex` のように実行します。WSL と Windows はそれぞれの環境で実行してください。
 
 ## Codex の設定
 
@@ -28,6 +28,7 @@ Codex、Antigravity CLI（agy）、Claude Code で使うスキルと、Codex の
 
 | ファイル | 用途 |
 | --- | --- |
+| [src/](src/) | セットアップとプラグイン管理の実装 |
 | [config.toml](config.toml) | 共通設定 |
 | [AGENTS.md](AGENTS.md) | Codexの共通指示（現在は空） |
 | [skills/requirements.json](skills/requirements.json) | 公開Skillsの名前と取得元 |
@@ -39,8 +40,8 @@ Codex、Antigravity CLI（agy）、Claude Code で使うスキルと、Codex の
 公開Skillsを追加するには `skills/requirements.json` に名前と取得元を追記し、対象のエージェントを指定して `./setup.sh` を実行します。プラグインの一覧を保存・確認する場合は次のコマンドを使います。
 
 ```sh
-uv run manage.py snapshot-plugins  # 現在の一覧をplugins.jsonに保存
-uv run manage.py check-plugins     # 共通プラグインの導入状態と、その環境のアプリ付属設定を確認
+uv run src/manage.py snapshot-plugins  # 現在の一覧をplugins.jsonに保存
+uv run src/manage.py check-plugins     # 共通プラグインの導入状態と、その環境のアプリ付属設定を確認
 ```
 
 `snapshot-plugins` の実行後は `git diff -- plugins.json` を確認してください。他の環境向けのアプリ付属設定は保持します。両コマンドとも `--codex-home` に対応しています。

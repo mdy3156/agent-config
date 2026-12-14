@@ -24,13 +24,13 @@
 
 アプリ付属の本体と実行環境はアプリが管理します。共通プラグインのようにCLIから再インストールする対象にはしません。スクリプトの結果は「共通プラグインの導入確認」と「アプリ付属の設定確認」を分けて表示します。設定の確認はツールの動作確認や外部サービスへの認証を保証するものではありません。
 
-WindowsアプリとWSLのCLIは、既定では別のCodexホームを使います。WindowsではPowerShellから `uv run manage.py setup codex`、macOS・WSLでは `./setup.sh codex` を実行します。各環境で Codex にログインしてください。[WindowsとWSLの公式説明](https://learn.chatgpt.com/docs/windows/windows-app#share-config-auth-and-sessions-with-wsl)も参照してください。
+WindowsアプリとWSLのCLIは、既定では別のCodexホームを使います。WindowsではPowerShellから `uv run src/manage.py setup codex`、macOS・WSLでは `./setup.sh codex` を実行します。各環境で Codex にログインしてください。[WindowsとWSLの公式説明](https://learn.chatgpt.com/docs/windows/windows-app#share-config-auth-and-sessions-with-wsl)も参照してください。
 
 ## 記録と確認
 
 ```sh
-uv run manage.py snapshot-plugins
-uv run manage.py check-plugins
+uv run src/manage.py snapshot-plugins
+uv run src/manage.py check-plugins
 ```
 
 両コマンドとも `--codex-home` に対応しています。

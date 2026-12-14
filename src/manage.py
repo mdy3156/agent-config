@@ -19,9 +19,14 @@ import tempfile
 if sys.version_info < (3, 11):
     sys.exit("Python 3.11+ is required. Run ./setup.sh with uv installed.")
 import tomllib
-import plugin_setup
 
-ROOT = Path(__file__).resolve().parent
+if __package__:
+    from . import plugin_setup
+else:
+    import plugin_setup
+
+SRC = Path(__file__).resolve().parent
+ROOT = SRC.parent
 REQUIREMENTS = ROOT / "skills/requirements.json"
 PLUGINS = ROOT / "plugins.json"
 
@@ -93,7 +98,7 @@ def fetch_skills(specs, temporary, agent="codex"):
     selected = [str(staged[name]) for name in explicit_only if name in staged]
     if selected:
         subprocess.run(["uv", "run", "--no-project", "--with", "pyyaml==6.0.3", "python",
-                        str(ROOT / "skill_policy.py"), agent, *selected], check=True)
+                        str(SRC / "skill_policy.py"), agent, *selected], check=True)
     return staged
 
 
@@ -238,7 +243,7 @@ def install(home, dry_run=False, agent="codex"):
         if existing.exists():
             config = subprocess.run(
                 ["uv", "run", "--no-project", "--with", "tomlkit==0.14.0", "python",
-                 str(ROOT / "merge_host.py"), str(existing), *retired["plugins"], *retired["app_plugins"]],
+                 str(SRC / "merge_host.py"), str(existing), *retired["plugins"], *retired["app_plugins"]],
                 input=config, text=True, capture_output=True, check=True).stdout
         targets = [(home / "config.toml", config.encode(), False),
                    (home / "AGENTS.md", instructions, False)]

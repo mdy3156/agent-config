@@ -18,9 +18,7 @@ class ManageTests(unittest.TestCase):
         base = Path(self.temp.name)
         self.repo = base / 'config'
         self.repo.mkdir()
-        shutil.copy2(ROOT / 'manage.py', self.repo)
-        shutil.copy2(ROOT / 'merge_host.py', self.repo)
-        shutil.copy2(ROOT / 'plugin_setup.py', self.repo)
+        shutil.copytree(ROOT / 'src', self.repo / 'src', ignore=shutil.ignore_patterns('__pycache__'))
         (self.repo / 'plugins.json').write_text(json.dumps({'codex_version': 'test', 'marketplaces': {}, 'plugins': {}}))
         (self.repo / 'config.toml').write_text('model = "shared"\n')
         (self.repo / 'AGENTS.md').write_text('Shared writing preferences.\n')
@@ -49,7 +47,7 @@ shutil.copytree(source, pathlib.Path.cwd() / '.agents/skills/demo', symlinks=Tru
 
     def run_manage(self, command, *args):
         options = ['--home', str(self.home)] if command == 'setup' else []
-        return subprocess.run([sys.executable, str(self.repo / 'manage.py'), command, *options, *args],
+        return subprocess.run([sys.executable, str(self.repo / 'src/manage.py'), command, *options, *args],
                               capture_output=True, text=True, env={**os.environ, 'PATH': str(self.bin) + os.pathsep + os.environ['PATH']})
 
     def test_latest_install_replaces_fork_and_preserves_backup(self):
