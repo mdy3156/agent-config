@@ -10,28 +10,26 @@ import manage
 
 
 class InstallTests(unittest.TestCase):
-    @unittest.skipIf(os.name == "nt", "POSIX shell launchers")
-    def test_launchers_use_uv_without_python_on_path(self):
+    @unittest.skipIf(os.name == "nt", "POSIX shell launcher")
+    def test_setup_uses_uv_without_python_on_path(self):
         with tempfile.TemporaryDirectory() as temporary:
             uv = Path(temporary) / "uv"
             uv.write_text(
                 '#!/bin/sh\n'
-                '[ "$1 $2 $3 $4 $5" = "run --no-project --python >=3.11 python" ] || exit 1\n'
-                'shift 5\n'
+                '[ "$1 $2" = "run --no-project" ] || exit 1\n'
+                'shift 2\n'
                 'exec "$TEST_INTERPRETER" "$@"\n'
             )
             uv.chmod(0o755)
             env = {"PATH": temporary, "TEST_INTERPRETER": sys.executable}
             home = Path(temporary) / "test home"
-            for name in ("update", "install", "install.sh", "update.sh"):
-                with self.subTest(name=name):
-                    result = subprocess.run(
-                        [manage.ROOT / name, "agy", "--home", home, "--dry-run"],
-                        cwd=temporary, env=env, capture_output=True, text=True,
-                    )
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertIn(str(home / "skills"), result.stdout)
-                    self.assertFalse(home.exists())
+            result = subprocess.run(
+                [manage.ROOT / "setup.sh", "agy", "--home", home, "--dry-run"],
+                cwd=temporary, env=env, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(str(home / "skills"), result.stdout)
+            self.assertFalse(home.exists())
 
     def test_windows_copies_custom_skills_without_symlink_privileges(self):
         with tempfile.TemporaryDirectory() as temporary:

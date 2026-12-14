@@ -1,6 +1,6 @@
 # Skills一覧
 
-公開Skillsの本体はリポジトリに含めません。`skills/requirements.json` がSkill名と取得元の一覧です。`./update` はVercelのskills CLIを使い、実行時点の最新版を取得して導入します。
+公開Skillsの本体はリポジトリに含めません。`skills/requirements.json` がSkill名と取得元の一覧です。`./setup.sh` はVercelのskills CLIを使い、実行時点の最新版を取得して導入します。
 
 ## 公開Skills
 

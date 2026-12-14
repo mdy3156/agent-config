@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["nodejs-wheel==24.19.0"]
+# ///
 """Install or update public skills, plugins and local configuration (Python 3.11+)."""
 import argparse
 from datetime import datetime
@@ -13,7 +17,7 @@ import sys
 import tempfile
 
 if sys.version_info < (3, 11):
-    sys.exit("Python 3.11+ is required. Run ./update with uv installed.")
+    sys.exit("Python 3.11+ is required. Run ./setup.sh with uv installed.")
 import tomllib
 import plugin_setup
 
@@ -73,7 +77,7 @@ def fetch_skills(specs, temporary, agent="codex"):
     for source, names in groups.items():
         print(f"Fetch latest skills: {', '.join(names)}", flush=True)
         result = subprocess.run(
-            [shutil.which('npx.cmd' if sys.platform == 'win32' else 'npx') or 'npx', '--yes', 'skills@latest', 'add', source, '--skill', *names,
+            [shutil.which('npx') or 'npx', '--yes', 'skills@latest', 'add', source, '--skill', *names,
              '--agent', 'codex', '--copy', '--yes'],
             cwd=temporary, env={**os.environ, 'DISABLE_TELEMETRY': '1'},
             capture_output=True, text=True, encoding='utf-8', errors='replace')
@@ -250,10 +254,29 @@ def install(home, dry_run=False, agent="codex"):
     plugin_setup.install(home, plugins)
 
 
+def setup(home, dry_run, agent):
+    if dry_run or shutil.which("git"):
+        return install(home, dry_run, agent)
+
+    # Both the skills CLI and Codex's Git marketplaces need Git over HTTPS.
+    with tempfile.TemporaryDirectory(prefix="agent-config-git-") as directory:
+        subprocess.run([shutil.which("npm") or "npm", "install", "--no-audit", "--no-fund",
+                        "--prefix", directory, "dugite@3.3.3"], cwd=directory, check=True)
+        root = Path(directory) / "node_modules/dugite/git"
+        if os.name == "nt":
+            root = root / "mingw64"
+        if not (root / "libexec/git-core").is_dir():
+            raise ValueError("Could not locate the temporary Git installation")
+        os.environ["PATH"] = str(root / "bin") + os.pathsep + os.environ.get("PATH", "")
+        os.environ["GIT_EXEC_PATH"] = str(root / "libexec/git-core")
+        os.environ["GIT_TEMPLATE_DIR"] = str(root / "share/git-core/templates")
+        install(home, dry_run, agent)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    installer = commands.add_parser('update', aliases=['install'], help='Install or update skills and configuration')
+    installer = commands.add_parser('setup', help='Install or update skills and configuration')
     installer.add_argument('agent', nargs='?', choices=('codex', 'agy', 'claudecode'), default='codex')
     installer.add_argument('--home', type=Path, help='Override the selected agent configuration directory')
     installer.add_argument('--codex-home', type=Path, help='Legacy Codex-only directory override')
@@ -264,12 +287,12 @@ def main():
     checker.add_argument('--codex-home', type=Path, default=Path(os.environ.get('CODEX_HOME', '~/.codex')))
     args = parser.parse_args()
     try:
-        if args.command in ("install", "update"):
+        if args.command == 'setup':
             if args.codex_home and (args.agent != "codex" or args.home):
                 parser.error("--codex-home requires the codex target and cannot be combined with --home")
             defaults = {"codex": os.environ.get("CODEX_HOME", "~/.codex"), "agy": "~/.gemini/config",
                         "claudecode": os.environ.get("CLAUDE_CONFIG_DIR", "~/.claude")}
-            install(args.home or args.codex_home or Path(defaults[args.agent]), args.dry_run, args.agent)
+            setup(args.home or args.codex_home or Path(defaults[args.agent]), args.dry_run, args.agent)
         elif args.command == 'snapshot-plugins':
             previous = plugin_setup.validate(json.loads(PLUGINS.read_text(encoding='utf-8')))
             data = plugin_setup.snapshot(args.codex_home.expanduser().absolute(), previous)

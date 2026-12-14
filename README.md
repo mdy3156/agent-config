@@ -4,32 +4,23 @@ Codex、Antigravity CLI（agy）、Claude Code で使うスキルと、Codex の
 
 ## 導入と更新
 
-初回も更新時も `./update` を使います。Git、[uv](https://docs.astral.sh/uv/getting-started/installation/)、Node.js 22.20.0 以降、npm を用意してください。Python 3.11 以降が見つからなければ、uv が自動で取得します。
+セットアップに必要なツールは [uv](https://docs.astral.sh/uv/getting-started/installation/) だけです。[リポジトリをダウンロード](https://github.com/mdy3156/agent-config/archive/refs/heads/main.zip)して展開し、そのフォルダで使いたいエージェントのコマンドを実行します。
 
 ```sh
-git clone https://github.com/mdy3156/agent-config.git
-cd agent-config
+./setup.sh codex       # Codex のスキル・設定・プラグイン
+./setup.sh agy         # Antigravity CLI のスキル
+./setup.sh claudecode  # Claude Code のスキル
 ```
 
-使うエージェントを選んで実行します。更新時は先に `git pull --ff-only` でリポジトリを最新にしてください。
+初回も更新時も同じコマンドを使います。対象を省略すると Codex が選ばれます。Python と Node.js は uv が用意し、Git が見つからない場合は一時ディレクトリに取得します。
 
-```sh
-./update agy         # ~/.gemini/config/skills
-./update codex       # ~/.codex/skills と Codex の設定・プラグイン
-./update claudecode  # ~/.claude/skills
-```
-
-エージェントを省略すると Codex が対象です。`./install`、`./install.sh`、`./update.sh` も同じ処理を実行します。
-
-- `./update agy --dry-run` で変更予定を確認できます。スキルやプラグインの取得と設定の変更は行いません。初回は Python の取得に通信が発生することがあります。
+- `--dry-run` で変更予定を確認できます。初回は実行環境の取得に通信が発生します。
 - `--home` で配置先を指定できます。リポジトリは配置先とは別のディレクトリに置いてください。
-- Python を指定する場合は `PYTHON=python3.14 ./update codex` のように実行します。
-
-Windows の PowerShell では `uv run --no-project --python ">=3.11" python manage.py update agy` のように実行します。WSL と Windows はそれぞれの環境で実行してください。
+- Windows の PowerShell では `uv run manage.py setup codex` のように実行します。WSL と Windows はそれぞれの環境で実行してください。
 
 ## Codex の設定
 
-`codex plugin` に対応した Codex CLI でログインを済ませてください。配置先は `$CODEX_HOME`、未設定なら `~/.codex` です。`--codex-home /path/to/codex` でも変更できます。
+プラグインの取得には Codex へのログインが必要です。Codex CLI が見つからない場合は、セットアップ時に npx で公式 CLI を実行します。配置先は `$CODEX_HOME`、未設定なら `~/.codex` です。`--codex-home /path/to/codex` でも変更できます。
 
 共通プラグイン12個はCLIで自動導入します。アプリ付属11件の有効状態は `plugins.json` の `app_plugins` で別に管理し、その環境で提供されるものに適用します。付属設定を反映する環境では、先にアプリを一度起動してください。本体と実行環境の導入・更新はアプリが管理します。
 
@@ -45,11 +36,11 @@ Windows の PowerShell では `uv run --no-project --python ">=3.11" python mana
 
 一覧と取得元は [Skills](docs/skills.md)・[プラグイン](docs/plugins.md) を参照してください。各Skillが使うCLIは別途導入してください。
 
-公開Skillsを追加するには `skills/requirements.json` に名前と取得元を追記し、対象のエージェントを指定して `./update` を実行します。プラグインの一覧を保存・確認する場合は次のコマンドを使います。
+公開Skillsを追加するには `skills/requirements.json` に名前と取得元を追記し、対象のエージェントを指定して `./setup.sh` を実行します。プラグインの一覧を保存・確認する場合は次のコマンドを使います。
 
 ```sh
-uv run --no-project --python ">=3.11" python manage.py snapshot-plugins  # 現在の一覧をplugins.jsonに保存
-uv run --no-project --python ">=3.11" python manage.py check-plugins     # 共通プラグインの導入状態と、その環境のアプリ付属設定を確認
+uv run manage.py snapshot-plugins  # 現在の一覧をplugins.jsonに保存
+uv run manage.py check-plugins     # 共通プラグインの導入状態と、その環境のアプリ付属設定を確認
 ```
 
 `snapshot-plugins` の実行後は `git diff -- plugins.json` を確認してください。他の環境向けのアプリ付属設定は保持します。両コマンドとも `--codex-home` に対応しています。

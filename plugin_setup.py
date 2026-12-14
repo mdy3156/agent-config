@@ -37,8 +37,9 @@ def validate(data):
 
 
 def cli(home, *args):
-    executable = shutil.which('codex.exe' if os.name == 'nt' else 'codex') or shutil.which('codex.cmd') or 'codex'
-    result = subprocess.run([executable, 'plugin', *args, '--json'],
+    executable = shutil.which('codex.exe' if os.name == 'nt' else 'codex') or shutil.which('codex.cmd')
+    command = [executable] if executable else [shutil.which('npx') or 'npx', '--yes', '@openai/codex@latest']
+    result = subprocess.run([*command, 'plugin', *args, '--json'],
                             env={**os.environ, 'CODEX_HOME': str(home)},
                             capture_output=True, text=True, encoding='utf-8', errors='replace')
     if result.returncode or 'failed to list remote marketplace' in result.stderr.lower():
