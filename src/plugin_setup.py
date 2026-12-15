@@ -111,7 +111,7 @@ def check(home, specs):
         actual = [{'pluginId': selector, 'enabled': setting.get('enabled', True)} for selector, setting in settings.items()]
         issues += ['App preference ' + issue for issue in differences({'plugins': specs['app_plugins']}, actual)]
     if issues:
-        raise ValueError('Plugin environment differs from plugins.json:\n' + '\n'.join(issues))
+        raise ValueError('Plugin environment differs from config/plugins.json:\n' + '\n'.join(issues))
     print(f'Verified {len(specs["plugins"])} common plugin installations and '
           f'{len(specs.get("app_plugins", {}))} app-plugin settings.')
 

@@ -5,7 +5,6 @@
 # ///
 """Install or update public skills, plugins and local configuration (Python 3.11+)."""
 import argparse
-from datetime import datetime
 import hashlib
 import json
 import os
@@ -27,8 +26,9 @@ else:
 
 SRC = Path(__file__).resolve().parent
 ROOT = SRC.parent
+CONFIG = ROOT / "config"
 REQUIREMENTS = ROOT / "skills/requirements.json"
-PLUGINS = ROOT / "plugins.json"
+PLUGINS = CONFIG / "plugins.json"
 
 
 def files(directory):
@@ -120,8 +120,10 @@ def inventory_bytes(inventory):
     return (json.dumps({k: sorted(v) for k, v in inventory.items()}, indent=2) + "\n").encode()
 
 
-def apply_install(home, targets, backup_name="codex-config"):
-    backup = home / "backups" / backup_name / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+def apply_install(home, targets):
+    home.mkdir(parents=True, exist_ok=True)
+    # Keep renames on the same filesystem until all replacements succeed.
+    rollback = Path(tempfile.mkdtemp(dir=home, prefix=".setup-"))
     changed = []
     try:
         for target, source, link in targets:
@@ -136,16 +138,14 @@ def apply_install(home, targets, backup_name="codex-config"):
                         if fingerprint(target) == fingerprint(source):
                             continue
                     except ValueError:
-                        pass  # An existing directory with symlinks must be backed up and replaced.
+                        pass  # Replace existing directories containing symlinks.
             if source is None and not (target.exists() or target.is_symlink()):
                 continue
             print(f"{'Retire' if source is None else 'Install'} {target}")
             saved = None
             if target.exists() or target.is_symlink():
-                saved = backup / target.relative_to(home)
-                saved.parent.mkdir(parents=True, exist_ok=True)
+                saved = rollback / str(len(changed))
                 target.rename(saved)
-                print(f"  backup: {saved}")
             changed.append((target, saved))
             if source is None:
                 continue
@@ -156,7 +156,7 @@ def apply_install(home, targets, backup_name="codex-config"):
                 atomic_write(target, source)
             else:
                 shutil.copytree(source, target)
-    except OSError:
+    except BaseException:
         for target, saved in reversed(changed):
             if target.is_symlink() or target.is_file():
                 target.unlink()
@@ -164,7 +164,9 @@ def apply_install(home, targets, backup_name="codex-config"):
                 shutil.rmtree(target)
             if saved is not None:
                 saved.rename(target)
+        rollback.rmdir()
         raise
+    shutil.rmtree(rollback)
 
 
 def skill_targets(home, custom, staged, retired):
@@ -198,13 +200,13 @@ def install(home, dry_run=False, agent="codex"):
             staged = fetch_skills(specs, Path(directory), agent)
             targets = skill_targets(home, custom, staged, retired)
             targets.append((state, inventory_bytes({"skills": names}), False))
-            apply_install(home, targets, backup_name="agent-config")
+            apply_install(home, targets)
         return
     plugins = plugin_setup.validate(json.loads(PLUGINS.read_text(encoding="utf-8")))
-    config = (ROOT / "config.toml").read_text(encoding='utf-8')
+    config = (CONFIG / "config.toml").read_text(encoding='utf-8')
     instructions = (ROOT / "AGENTS.md").read_bytes()
     if {'notify', 'plugins', 'marketplaces'} & tomllib.loads(config).keys():
-        raise ValueError("config.toml must omit notify, plugins and marketplaces.")
+        raise ValueError("config/config.toml must omit notify, plugins and marketplaces.")
     state = home / "codex-config-managed.json"
     previous = managed_inventory(state)
     current = {"skills": set(specs) | set(custom), "plugins": set(plugins["plugins"]),
@@ -223,7 +225,7 @@ def install(home, dry_run=False, agent="codex"):
             print(f"Would install/update common plugin: {selector}")
         for selector in plugins.get('app_plugins', {}):
             print(f"Would apply app preference when offered by this environment's catalog: {selector}")
-        print("Existing conflicting files would be backed up. No changes applied.")
+        print("No changes applied.")
         return
     plugins, runtime = plugin_setup.resolve(home, plugins)
     current["app_plugins"] &= previous["app_plugins"] | set(plugins.get("app_plugins", {}))

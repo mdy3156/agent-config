@@ -1,6 +1,6 @@
 # プラグイン
 
-`plugins.json` で共通プラグインとアプリ付属の設定を管理します。
+`config/plugins.json` で共通プラグインとアプリ付属の設定を管理します。
 
 - `plugins`：全環境で導入する12個。Git・リモート配信から公式CLIで取得します。
 - `app_plugins`：アプリ付属11件の有効状態。OS・アプリのバージョンごとに、提供されるものへ適用します。
@@ -35,7 +35,7 @@ uv run src/manage.py check-plugins
 
 両コマンドとも `--codex-home` に対応しています。
 
-`snapshot-plugins` は共通プラグインを現在の導入一覧で更新します。アプリ付属の有効状態も記録しますが、他の環境向けの設定は削除しません。実行後は `git diff -- plugins.json` を確認してください。
+`snapshot-plugins` は共通プラグインを現在の導入一覧で更新します。アプリ付属の有効状態も記録しますが、他の環境向けの設定は削除しません。実行後は `git diff -- config/plugins.json` を確認してください。
 
 `check-plugins` は共通プラグイン全件のID・有効状態と、その環境で適用対象となるアプリ付属設定を確認します。最新版を取得するには `./setup.sh codex` を実行してください。
 
@@ -76,4 +76,4 @@ uv run src/manage.py check-plugins
 | `unified-computer-use@openai-bundled` | 有効 |
 | `visualize@openai-bundled` | 有効 |
 
-操作方法は [README](../README.md#管理するファイル)、CLIの仕様は [公式リファレンス](https://learn.chatgpt.com/docs/cli/reference#codex-plugin) を参照してください。
+セットアップ手順は [README](../README.md)、CLIの仕様は [公式リファレンス](https://learn.chatgpt.com/docs/cli/reference#codex-plugin) を参照してください。

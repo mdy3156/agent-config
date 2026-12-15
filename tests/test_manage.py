@@ -16,11 +16,12 @@ class ManageTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         base = Path(self.temp.name)
-        self.repo = base / 'config'
-        self.repo.mkdir()
+        self.repo = base / 'repo'
+        self.config = self.repo / 'config'
+        self.config.mkdir(parents=True)
         shutil.copytree(ROOT / 'src', self.repo / 'src', ignore=shutil.ignore_patterns('__pycache__'))
-        (self.repo / 'plugins.json').write_text(json.dumps({'codex_version': 'test', 'marketplaces': {}, 'plugins': {}}))
-        (self.repo / 'config.toml').write_text('model = "shared"\n')
+        (self.config / 'plugins.json').write_text(json.dumps({'codex_version': 'test', 'marketplaces': {}, 'plugins': {}}))
+        (self.config / 'config.toml').write_text('model = "shared"\n')
         (self.repo / 'AGENTS.md').write_text('Shared writing preferences.\n')
         custom = self.repo / 'skills/custom/mine'
         custom.mkdir(parents=True)
@@ -50,7 +51,7 @@ shutil.copytree(source, pathlib.Path.cwd() / '.agents/skills/demo', symlinks=Tru
         return subprocess.run([sys.executable, str(self.repo / 'src/manage.py'), command, *options, *args],
                               capture_output=True, text=True, env={**os.environ, 'PATH': str(self.bin) + os.pathsep + os.environ['PATH']})
 
-    def test_latest_install_replaces_fork_and_preserves_backup(self):
+    def test_latest_install_replaces_fork_without_retaining_backups(self):
         old = self.home / 'skills/demo'
         old.mkdir(parents=True)
         (old / 'SKILL.md').write_text('my old fork\n')
@@ -71,12 +72,10 @@ shutil.copytree(source, pathlib.Path.cwd() / '.agents/skills/demo', symlinks=Tru
         self.assertNotIn('notify', config)
         self.assertEqual((self.home / 'auth.json').read_text(), 'untouched')
         self.assertTrue((self.home / 'skills/unrelated').exists())
-        backups = list(self.home.glob('backups/codex-config/*'))
-        self.assertEqual(len(backups), 1)
-        self.assertEqual((backups[0] / 'skills/demo/SKILL.md').read_text(), 'my old fork\n')
-        self.assertEqual((backups[0] / 'AGENTS.md').read_text(), 'Previous preferences.\n')
+        self.assertFalse((self.home / 'backups').exists())
+        self.assertFalse(list(self.home.glob('.setup-*')))
         self.assertEqual(self.run_manage('setup').returncode, 0)
-        self.assertEqual(list(self.home.glob('backups/codex-config/*')), backups)
+        self.assertFalse((self.home / 'backups').exists())
         self.assertFalse((self.repo / 'skills/upstream').exists())
 
     def test_skills_only_targets_preserve_agent_configuration(self):
@@ -92,6 +91,7 @@ shutil.copytree(source, pathlib.Path.cwd() / '.agents/skills/demo', symlinks=Tru
                 self.assertEqual(settings.read_text(), '{"existing": true}')
                 self.assertFalse((self.home / "config.toml").exists())
                 self.assertFalse((self.home / "AGENTS.md").exists())
+                self.assertFalse((self.home / "backups").exists())
                 self.assertEqual(json.loads((self.home / "agent-config-managed.json").read_text()),
                                  {"skills": ["demo", "mine"]})
 
@@ -125,7 +125,8 @@ shutil.copytree(source, pathlib.Path.cwd() / '.agents/skills/demo', symlinks=Tru
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((self.home / 'skills/demo').exists())
         self.assertTrue(manual.is_dir())
-        self.assertTrue(list(self.home.glob('backups/codex-config/*/skills/demo/SKILL.md')))
+        self.assertFalse((self.home / 'backups').exists())
+        self.assertFalse(list(self.home.glob('.setup-*')))
 
     def test_failed_fetch_leaves_existing_config_untouched(self):
         self.home.mkdir()
@@ -144,7 +145,7 @@ shutil.copytree(source, pathlib.Path.cwd() / '.agents/skills/demo', symlinks=Tru
             'plugins': {'tool@remote': {'enabled': True}},
             'app_plugins': {'browser@openai-bundled': {'enabled': True}},
         }
-        (self.repo / 'plugins.json').write_text(json.dumps(manifest))
+        (self.config / 'plugins.json').write_text(json.dumps(manifest))
         self.home.mkdir()
         (self.home / 'config.toml').write_text('model = "previous"\n')
         (self.home / 'AGENTS.md').write_text('Previous preferences.\n')
@@ -186,16 +187,22 @@ print(json.dumps(result))
         result = self.run_manage('check-plugins', '--codex-home', str(self.home))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('tool@remote: missing', result.stderr)
-        self.assertEqual(json.loads((self.repo / 'plugins.json').read_text()), manifest)
-        manual = {'pluginId': 'manual@remote', 'enabled': True}
+        self.assertEqual(json.loads((self.config / 'plugins.json').read_text()), manifest)
+        manual = {'pluginId': 'manual@remote', 'enabled': True, 'source': {'source': 'remote'}}
         state.write_text(json.dumps([manual, {'pluginId': 'tool@remote', 'enabled': True}]))
         manifest['plugins'].clear()
-        (self.repo / 'plugins.json').write_text(json.dumps(manifest))
+        (self.config / 'plugins.json').write_text(json.dumps(manifest))
         result = self.run_manage('setup')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(state.read_text()), [manual])
         config = tomllib.loads((self.home / 'config.toml').read_text())
         self.assertNotIn('tool@remote', config.get('plugins', {}))
+        result = self.run_manage('snapshot-plugins', '--codex-home', str(self.home))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        snapshot = json.loads((self.config / 'plugins.json').read_text())
+        self.assertEqual(snapshot['plugins'], {'manual@remote': {'enabled': True}})
+        self.assertEqual(snapshot['app_plugins'], manifest['app_plugins'])
+        self.assertFalse((self.repo / 'plugins.json').exists())
 
     def test_apply_failure_restores_config_instructions_and_notify(self):
         self.home.mkdir()
@@ -209,6 +216,8 @@ print(json.dumps(result))
         self.assertEqual((self.home / 'notify.py').read_text(), 'previous notifier\n')
         self.assertEqual((self.home / 'AGENTS.md').read_text(), 'Previous preferences.\n')
         self.assertEqual((self.home / 'skills').read_text(), 'blocks directory creation\n')
+        self.assertFalse(list(self.home.glob('.setup-*')))
+        self.assertFalse((self.home / 'backups').exists())
 
     def test_rejects_path_escape_and_duplicate_name_before_install(self):
         data = json.loads(self.requirements.read_text())

@@ -33,4 +33,4 @@ Obsidian 関連のスキルは共通プラグイン `obsidian` から導入し�
 
 imagegen、openai-docs、skill-creator、skill-installerなどの付属Skillsは、Codex側の管理に任せます。古い `.system/` のコピーは削除しました。プラグインの本体やキャッシュもGitに含めません。
 
-管理中のスキルを依存一覧や `custom/` から外すと、次回の更新時にバックアップへ移します。
+管理中のスキルを依存一覧や `custom/` から外すと、次回の更新時に削除します。
